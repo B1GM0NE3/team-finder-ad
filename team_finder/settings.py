@@ -27,6 +27,18 @@ CSRF_TRUSTED_ORIGINS = [origin for origin in config(
     cast=Csv(),
 ) if origin]
 
+if DEBUG:
+    # Сайт часто открывают не на localhost, а через прокси или туннель превью,
+    # который терминирует HTTPS. Браузер в этом случае присылает
+    # Origin: https://<домен>, поэтому домены превью нужно доверять.
+    CSRF_TRUSTED_ORIGINS += [
+        "https://*.e2b.app",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+    # Прокси сообщает исходную схему в X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 
 # Application definition
 
