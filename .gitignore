@@ -1,4 +1,7 @@
 /team_finder/media/
+/media/avatars/*
+!/media/avatars/.gitkeep
+/staticfiles/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

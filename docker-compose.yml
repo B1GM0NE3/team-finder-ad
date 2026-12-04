@@ -4,11 +4,42 @@ services:
     env_file:
       - .env
     container_name: teamfinder_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-team_finder}
+      POSTGRES_USER: ${POSTGRES_USER:-team_finder}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-team_finder}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-team_finder} -d ${POSTGRES_DB:-team_finder}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: always
+
+  web:
+    build: .
+    container_name: teamfinder_web
+    env_file:
+      - .env
+    environment:
+      # Внутри docker-сети база доступна по имени сервиса.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      SEED_DEMO: ${SEED_DEMO:-1}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
     restart: always
 
 volumes:
   postgres_data:
+  media_data:
