@@ -21,11 +21,15 @@ if DEBUG and "*" not in ALLOWED_HOSTS:
     # В режиме разработки сайт доступен по локальным адресам и превью-домену.
     ALLOWED_HOSTS = list(ALLOWED_HOSTS) + ["*"]
 
-CSRF_TRUSTED_ORIGINS = [origin for origin in config(
-    "CSRF_TRUSTED_ORIGINS",
-    default="",
-    cast=Csv(),
-) if origin]
+CSRF_TRUSTED_ORIGINS = [
+    origin
+    for origin in config(
+        "CSRF_TRUSTED_ORIGINS",
+        default="",
+        cast=Csv(),
+    )
+    if origin
+]
 
 if DEBUG:
     # Сайт часто открывают не на localhost, а через прокси или туннель превью,

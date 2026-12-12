@@ -1,0 +1,14 @@
+[tool.black]
+# Длина строки согласована с flake8 (setup.cfg: max-line-length = 100).
+line-length = 100
+target-version = ["py312"]
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+    migrations
+  | \.venv
+  | venv
+  | staticfiles
+  | media
+)/
+'''

@@ -291,9 +291,7 @@ class ProjectActionsTests(BaseProjectTestCase):
 
     def test_toggle_participate_requires_auth(self):
         """Гость не может откликаться на проект."""
-        response = self.post_json(
-            reverse("projects:toggle_participate", args=[self.project.pk])
-        )
+        response = self.post_json(reverse("projects:toggle_participate", args=[self.project.pk]))
         self.assertEqual(response.status_code, 401)
 
 

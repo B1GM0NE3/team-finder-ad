@@ -97,10 +97,7 @@ class ProjectDetailView(DetailView):
 
     def get_queryset(self) -> QuerySet:
         """Подгрузить связанные объекты одним набором запросов."""
-        return (
-            Project.objects.select_related("owner")
-            .prefetch_related("participants", "skills")
-        )
+        return Project.objects.select_related("owner").prefetch_related("participants", "skills")
 
 
 class ProjectCreateView(LoginRequiredMixin, CreateView):
