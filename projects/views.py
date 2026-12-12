@@ -2,11 +2,12 @@
 
 import json
 from functools import wraps
+from http import HTTPStatus
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import QuerySet
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -27,13 +28,13 @@ def login_required_json(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return _json_error("Требуется авторизация.", status=401)
+            return _json_error("Требуется авторизация.", status=HTTPStatus.UNAUTHORIZED)
         return view(request, *args, **kwargs)
 
     return wrapper
 
 
-def _json_error(message: str, status: int = 400) -> JsonResponse:
+def _json_error(message: str, status: int = HTTPStatus.BAD_REQUEST) -> JsonResponse:
     """Вернуть JSON-ответ с ошибкой."""
     return JsonResponse({"status": "error", "message": message}, status=status)
 
@@ -152,13 +153,15 @@ class ProjectUpdateView(LoginRequiredMixin, UpdateView):
 @require_POST
 def complete_project(request, pk: int) -> JsonResponse:
     """Закрыть проект по запросу его автора."""
-    project = get_object_or_404(Project, pk=pk)
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return _json_error("Проект не найден.", status=HTTPStatus.NOT_FOUND)
 
     if project.owner_id != request.user.id:
-        return _json_error("Завершить проект может только его автор.", status=403)
+        return _json_error("Завершить проект может только его автор.", status=HTTPStatus.FORBIDDEN)
 
     if not project.is_open:
-        return _json_error("Проект уже завершён.", status=400)
+        return _json_error("Проект уже завершён.", status=HTTPStatus.BAD_REQUEST)
 
     project.complete()
     return JsonResponse({"status": "ok", "project_status": project.status})
@@ -168,10 +171,14 @@ def complete_project(request, pk: int) -> JsonResponse:
 @require_POST
 def toggle_participate(request, pk: int) -> JsonResponse:
     """Добавить пользователя в участники проекта или убрать его оттуда."""
-    project = get_object_or_404(Project, pk=pk)
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return _json_error("Проект не найден.", status=HTTPStatus.NOT_FOUND)
 
     if project.owner_id == request.user.id:
-        return _json_error("Автор проекта уже является его участником.", status=403)
+        return _json_error(
+            "Автор проекта уже является его участником.", status=HTTPStatus.FORBIDDEN
+        )
 
     is_participant = project.participants.filter(pk=request.user.pk).exists()
 
@@ -206,10 +213,14 @@ def skills_autocomplete(request):
 @require_POST
 def add_project_skill(request, pk: int) -> JsonResponse:
     """Добавить проекту навык — существующий или новый."""
-    project = get_object_or_404(Project, pk=pk)
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return _json_error("Проект не найден.", status=HTTPStatus.NOT_FOUND)
 
     if project.owner_id != request.user.id:
-        return _json_error("Управлять навыками может только автор проекта.", status=403)
+        return _json_error(
+            "Управлять навыками может только автор проекта.", status=HTTPStatus.FORBIDDEN
+        )
 
     data = _get_request_data(request)
     skill_id = data.get("skill_id")
@@ -220,7 +231,7 @@ def add_project_skill(request, pk: int) -> JsonResponse:
     if skill_id:
         skill = Skill.objects.filter(pk=skill_id).first()
         if skill is None:
-            return _json_error("Навык не найден.", status=404)
+            return _json_error("Навык не найден.", status=HTTPStatus.NOT_FOUND)
     elif name:
         skill = Skill.objects.filter(name__iexact=name).first()
         if skill is None:
@@ -250,14 +261,18 @@ def add_project_skill(request, pk: int) -> JsonResponse:
 @require_POST
 def remove_project_skill(request, pk: int, skill_id: int) -> JsonResponse:
     """Убрать навык из необходимых навыков проекта."""
-    project = get_object_or_404(Project, pk=pk)
+    project = Project.objects.filter(pk=pk).first()
+    if project is None:
+        return _json_error("Проект не найден.", status=HTTPStatus.NOT_FOUND)
 
     if project.owner_id != request.user.id:
-        return _json_error("Управлять навыками может только автор проекта.", status=403)
+        return _json_error(
+            "Управлять навыками может только автор проекта.", status=HTTPStatus.FORBIDDEN
+        )
 
     skill = project.skills.filter(pk=skill_id).first()
     if skill is None:
-        return _json_error("Этот навык не добавлен в проект.", status=404)
+        return _json_error("Этот навык не добавлен в проект.", status=HTTPStatus.NOT_FOUND)
 
     project.skills.remove(skill)
     return JsonResponse({"status": "ok", "removed": True, "skill_id": skill_id})

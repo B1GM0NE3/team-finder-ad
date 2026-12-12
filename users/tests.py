@@ -3,6 +3,7 @@
 import io
 import shutil
 import tempfile
+from http import HTTPStatus
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
@@ -82,7 +83,7 @@ class RegistrationTests(TempMediaMixin, TestCase):
     def test_register_page(self):
         """GET отдаёт форму регистрации."""
         response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertContains(response, "Регистрация")
 
     def test_register_success(self):
@@ -118,7 +119,7 @@ class RegistrationTests(TempMediaMixin, TestCase):
                 "password": "strong-password",
             },
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertEqual(User.objects.filter(email="dup@example.com").count(), 1)
 
     def test_register_invalid_email(self):
@@ -132,7 +133,7 @@ class RegistrationTests(TempMediaMixin, TestCase):
                 "password": "strong-password",
             },
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertFalse(User.objects.filter(name="Игорь").exists())
 
 
@@ -162,7 +163,7 @@ class LoginLogoutTests(TempMediaMixin, TestCase):
             reverse("users:login"),
             {"email": "login@example.com", "password": "wrong"},
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertContains(response, "Неверный email или пароль")
         self.assertFalse(self.client.session.get("_auth_user_id"))
 
@@ -198,13 +199,13 @@ class ProfileEditTests(TempMediaMixin, TestCase):
         """Анонимного пользователя перенаправляет на вход."""
         self.client.logout()
         response = self.client.get(reverse("users:edit_profile"))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
         self.assertIn(reverse("users:login"), response["Location"])
 
     def test_edit_page_prefilled(self):
         """Форма предзаполнена текущими данными."""
         response = self.client.get(reverse("users:edit_profile"))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertContains(response, "Соколова")
 
     def test_edit_saves_changes(self):
@@ -306,7 +307,7 @@ class ProfileEditTests(TempMediaMixin, TestCase):
                 "avatar": image,
             },
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
         self.user.refresh_from_db()
         self.assertNotEqual(self.user.avatar.name, old_name)
 
@@ -325,7 +326,7 @@ class PasswordChangeTests(TempMediaMixin, TestCase):
     def test_requires_login(self):
         """Страница доступна только авторизованным."""
         response = self.client.get(reverse("users:change_password"))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
 
     def test_change_password_success(self):
         """Пароль меняется, сессия сохраняется."""
@@ -353,7 +354,7 @@ class PasswordChangeTests(TempMediaMixin, TestCase):
                 "new_password2": "brand-new-password-456",
             },
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("old-password-123"))
 
@@ -375,7 +376,7 @@ class UserListAndDetailTests(TempMediaMixin, TestCase):
     def test_list_page(self):
         """Открывается список участников."""
         response = self.client.get(reverse("users:list"))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertContains(response, "Участники платформы")
 
     def test_list_pagination(self):
@@ -391,7 +392,7 @@ class UserListAndDetailTests(TempMediaMixin, TestCase):
         """Страница профиля отдаёт данные пользователя."""
         user = self.users[0]
         response = self.client.get(reverse("users:detail", args=[user.pk]))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertContains(response, user.email)
         self.assertContains(response, user.surname)
 
@@ -419,7 +420,7 @@ class AdminTests(TempMediaMixin, TestCase):
         ]
         for url in urls:
             with self.subTest(url=url):
-                self.assertEqual(self.client.get(url).status_code, 200)
+                self.assertEqual(self.client.get(url).status_code, HTTPStatus.OK)
 
     def test_admin_creates_user(self):
         """Администратор создаёт пользователя через админку."""
@@ -435,7 +436,7 @@ class AdminTests(TempMediaMixin, TestCase):
                 "_save": "Сохранить",
             },
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
         user = User.objects.get(email="created-by-admin@example.com")
         self.assertTrue(user.check_password("strong-password"))
         self.assertTrue(user.avatar)

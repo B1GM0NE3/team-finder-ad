@@ -15,18 +15,44 @@ from PIL import Image, ImageDraw, ImageFont
 
 AVATAR_SIZE = 256
 
-# Приглушённые фоны: белая буква на них читается, но фон не «кричит».
+#: Доля размера аватара, которую занимает шрифт буквы.
+AVATAR_FONT_RATIO = 0.5
+
+#: Цвет буквы на аватаре.
+AVATAR_TEXT_COLOR = (255, 255, 255)
+
+#: Сине-серый фон.
+BACKGROUND_COLOR_BLUE_GREY = (76, 110, 145)
+#: Зелёно-серый фон.
+BACKGROUND_COLOR_GREEN_GREY = (94, 118, 92)
+#: Коричнево-серый фон.
+BACKGROUND_COLOR_BROWN_GREY = (134, 100, 96)
+#: Фиолетово-серый фон.
+BACKGROUND_COLOR_PURPLE_GREY = (110, 96, 134)
+#: Бирюзово-серый фон.
+BACKGROUND_COLOR_TEAL_GREY = (96, 122, 124)
+#: Песочный фон.
+BACKGROUND_COLOR_SAND = (150, 122, 84)
+#: Нейтральный серый фон.
+BACKGROUND_COLOR_GREY = (112, 112, 112)
+#: Тёмно-синий фон.
+BACKGROUND_COLOR_NAVY = (86, 106, 130)
+#: Розово-серый фон.
+BACKGROUND_COLOR_MAUVE = (127, 104, 127)
+#: Оливково-серый фон.
+BACKGROUND_COLOR_OLIVE_GREY = (100, 116, 96)
+
 BACKGROUND_COLORS = (
-    (76, 110, 145),
-    (94, 118, 92),
-    (134, 100, 96),
-    (110, 96, 134),
-    (96, 122, 124),
-    (150, 122, 84),
-    (112, 112, 112),
-    (86, 106, 130),
-    (127, 104, 127),
-    (100, 116, 96),
+    BACKGROUND_COLOR_BLUE_GREY,
+    BACKGROUND_COLOR_GREEN_GREY,
+    BACKGROUND_COLOR_BROWN_GREY,
+    BACKGROUND_COLOR_PURPLE_GREY,
+    BACKGROUND_COLOR_TEAL_GREY,
+    BACKGROUND_COLOR_SAND,
+    BACKGROUND_COLOR_GREY,
+    BACKGROUND_COLOR_NAVY,
+    BACKGROUND_COLOR_MAUVE,
+    BACKGROUND_COLOR_OLIVE_GREY,
 )
 
 FONT_PATH = settings.BASE_DIR / "static" / "fonts" / "Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
@@ -51,7 +77,7 @@ def generate_avatar(name: str) -> tuple[ContentFile, str]:
     image = Image.new("RGB", (AVATAR_SIZE, AVATAR_SIZE), background)
     draw = ImageDraw.Draw(image)
 
-    font = _load_font(int(AVATAR_SIZE * 0.5))
+    font = _load_font(int(AVATAR_SIZE * AVATAR_FONT_RATIO))
 
     # Центрируем букву по фактическим границам глифа.
     left, top, right, bottom = draw.textbbox((0, 0), letter, font=font)

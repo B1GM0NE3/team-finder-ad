@@ -6,6 +6,8 @@ from django.core.exceptions import ValidationError
 from projects.models import Project
 from users.validators import validate_github_url
 
+DESCRIPTION_TEXTAREA_ROWS = 6
+
 STATUS_LABELS = [
     (Project.STATUS_OPEN, "Открыт"),
     (Project.STATUS_CLOSED, "Закрыт"),
@@ -26,7 +28,7 @@ class ProjectForm(forms.ModelForm):
             "github_url": "Ссылка на GitHub",
         }
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 6}),
+            "description": forms.Textarea(attrs={"rows": DESCRIPTION_TEXTAREA_ROWS}),
             "github_url": forms.URLInput(attrs={"placeholder": "https://github.com/username/repo"}),
         }
 

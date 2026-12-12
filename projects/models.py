@@ -5,11 +5,17 @@ from django.db import models
 
 from users.validators import validate_github_url
 
+SKILL_NAME_MAX_LENGTH = 124
+
+PROJECT_NAME_MAX_LENGTH = 200
+
+PROJECT_STATUS_MAX_LENGTH = 6
+
 
 class Skill(models.Model):
     """Навык, который может быть необходим проекту."""
 
-    name = models.CharField("Название", max_length=124, unique=True)
+    name = models.CharField("Название", max_length=SKILL_NAME_MAX_LENGTH, unique=True)
 
     class Meta:
         verbose_name = "Навык"
@@ -30,7 +36,7 @@ class Project(models.Model):
         (STATUS_CLOSED, "Closed"),
     ]
 
-    name = models.CharField("Название проекта", max_length=200)
+    name = models.CharField("Название проекта", max_length=PROJECT_NAME_MAX_LENGTH)
     description = models.TextField("Описание", blank=True)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -46,7 +52,7 @@ class Project(models.Model):
     )
     status = models.CharField(
         "Статус",
-        max_length=6,
+        max_length=PROJECT_STATUS_MAX_LENGTH,
         choices=STATUS_CHOICES,
         default=STATUS_OPEN,
     )

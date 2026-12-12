@@ -3,6 +3,7 @@
 import json
 import shutil
 import tempfile
+from http import HTTPStatus
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -11,6 +12,16 @@ from projects.models import Project, Skill
 from users.models import User
 
 MEDIA_ROOT = tempfile.mkdtemp()
+
+PROJECTS_PAGE_SIZE = 12
+
+PROJECTS_PAGINATION_COUNT = 14
+
+PROJECTS_SECOND_PAGE_COUNT = 3
+
+SKILLS_AUTOCOMPLETE_LIMIT = 10
+
+SKILLS_AUTOCOMPLETE_COUNT = 15
 
 
 class BaseProjectTestCase(TestCase):
@@ -97,11 +108,11 @@ class ProjectListTests(BaseProjectTestCase):
         for index in range(14):
             Project.objects.create(name=f"Проект {index}", owner=self.owner)
         response = self.client.get(reverse("projects:list"))
-        self.assertEqual(len(response.context["page_obj"].object_list), 12)
+        self.assertEqual(len(response.context["page_obj"].object_list), PROJECTS_PAGE_SIZE)
         self.assertTrue(response.context["page_obj"].has_next())
 
         second = self.client.get(reverse("projects:list"), {"page": 2})
-        self.assertEqual(len(second.context["page_obj"].object_list), 3)
+        self.assertEqual(len(second.context["page_obj"].object_list), PROJECTS_SECOND_PAGE_COUNT)
 
     def test_card_contains_owner_and_date(self):
         """Карточка проекта содержит автора, название и дату."""
@@ -133,7 +144,7 @@ class ProjectListTests(BaseProjectTestCase):
     def test_skill_filter_keeps_query_in_pagination(self):
         """При фильтре пагинация сохраняет параметр skill."""
         skill = Skill.objects.create(name="Python")
-        for index in range(14):
+        for index in range(PROJECTS_PAGINATION_COUNT):
             project = Project.objects.create(name=f"Проект {index}", owner=self.owner)
             project.skills.add(skill)
 
@@ -147,7 +158,7 @@ class ProjectDetailTests(BaseProjectTestCase):
     def test_detail_page(self):
         """Страница проекта отдаёт данные проекта."""
         response = self.client.get(reverse("projects:detail", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertContains(response, self.project.name)
         self.assertContains(response, "Участники проекта")
 
@@ -170,7 +181,7 @@ class ProjectCreateEditTests(BaseProjectTestCase):
     def test_create_requires_login(self):
         """Создавать проекты может только авторизованный пользователь."""
         response = self.client.get(reverse("projects:create"))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
 
     def test_create_project(self):
         """Автор и участники проставляются автоматически."""
@@ -201,7 +212,7 @@ class ProjectCreateEditTests(BaseProjectTestCase):
                 "status": Project.STATUS_OPEN,
             },
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertFalse(Project.objects.filter(name="Проект").exists())
 
     def test_create_requires_name(self):
@@ -211,14 +222,14 @@ class ProjectCreateEditTests(BaseProjectTestCase):
             reverse("projects:create"),
             {"name": "", "description": "Без названия", "status": Project.STATUS_OPEN},
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertFalse(Project.objects.filter(description="Без названия").exists())
 
     def test_edit_page_prefilled(self):
         """При редактировании поля заполнены текущими значениями."""
         self.client.force_login(self.owner)
         response = self.client.get(reverse("projects:edit", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertContains(response, self.project.name)
 
     def test_edit_updates_project(self):
@@ -242,7 +253,7 @@ class ProjectCreateEditTests(BaseProjectTestCase):
         """Чужой проект редактировать нельзя."""
         self.client.force_login(self.other)
         response = self.client.get(reverse("projects:edit", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
 
 class ProjectActionsTests(BaseProjectTestCase):
@@ -252,7 +263,7 @@ class ProjectActionsTests(BaseProjectTestCase):
         """Автор закрывает проект."""
         self.client.force_login(self.owner)
         response = self.post_json(reverse("projects:complete", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertEqual(response.json(), {"status": "ok", "project_status": "closed"})
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, Project.STATUS_CLOSED)
@@ -261,20 +272,20 @@ class ProjectActionsTests(BaseProjectTestCase):
         """Чужой пользователь не может завершить проект."""
         self.client.force_login(self.other)
         response = self.post_json(reverse("projects:complete", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, Project.STATUS_OPEN)
 
     def test_complete_requires_auth(self):
         """Гость получает 401."""
         response = self.post_json(reverse("projects:complete", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
 
     def test_complete_get_not_allowed(self):
         """Завершение доступно только по POST."""
         self.client.force_login(self.owner)
         response = self.client.get(reverse("projects:complete", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 405)
+        self.assertEqual(response.status_code, HTTPStatus.METHOD_NOT_ALLOWED)
 
     def test_toggle_participate(self):
         """Участие включается и выключается."""
@@ -292,7 +303,7 @@ class ProjectActionsTests(BaseProjectTestCase):
     def test_toggle_participate_requires_auth(self):
         """Гость не может откликаться на проект."""
         response = self.post_json(reverse("projects:toggle_participate", args=[self.project.pk]))
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
 
 
 class SkillsAutocompleteTests(BaseProjectTestCase):
@@ -301,15 +312,18 @@ class SkillsAutocompleteTests(BaseProjectTestCase):
     def setUp(self):
         super().setUp()
         Skill.objects.bulk_create(
-            [Skill(name=f"Skill {chr(ord('a') + index)}") for index in range(15)]
+            [
+                Skill(name=f"Skill {chr(ord('a') + index)}")
+                for index in range(SKILLS_AUTOCOMPLETE_COUNT)
+            ]
         )
 
     def test_returns_at_most_ten(self):
         """Возвращается не более 10 навыков."""
         response = self.client.get(reverse("projects:skills_autocomplete"), {"q": "Skill"})
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         data = response.json()
-        self.assertEqual(len(data), 10)
+        self.assertEqual(len(data), SKILLS_AUTOCOMPLETE_LIMIT)
 
     def test_sorted_alphabetically(self):
         """Подсказки отсортированы по алфавиту."""
@@ -330,7 +344,7 @@ class SkillsAutocompleteTests(BaseProjectTestCase):
     def test_empty_query_returns_ten(self):
         """Пустой запрос тоже отдаёт первые 10 навыков."""
         response = self.client.get(reverse("projects:skills_autocomplete"))
-        self.assertEqual(len(response.json()), 10)
+        self.assertEqual(len(response.json()), SKILLS_AUTOCOMPLETE_LIMIT)
 
 
 class ProjectSkillsAddRemoveTests(BaseProjectTestCase):
@@ -345,7 +359,7 @@ class ProjectSkillsAddRemoveTests(BaseProjectTestCase):
         """Навык из базы добавляется по id."""
         self.client.force_login(self.owner)
         response = self.post_json(self.add_url, {"skill_id": self.python.pk})
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         data = response.json()
         self.assertEqual(data["skill_id"], self.python.pk)
         self.assertFalse(data["created"])
@@ -387,25 +401,25 @@ class ProjectSkillsAddRemoveTests(BaseProjectTestCase):
         """Несуществующий skill_id даёт 404."""
         self.client.force_login(self.owner)
         response = self.post_json(self.add_url, {"skill_id": 999999})
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
     def test_add_skill_empty_payload(self):
         """Без skill_id и name вернуть ошибку."""
         self.client.force_login(self.owner)
         response = self.post_json(self.add_url, {})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
 
     def test_only_owner_can_add_skill(self):
         """Навыки добавляет только автор проекта."""
         self.client.force_login(self.other)
         response = self.post_json(self.add_url, {"skill_id": self.python.pk})
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
         self.assertNotIn(self.python, self.project.skills.all())
 
     def test_guest_cannot_add_skill(self):
         """Гость получает 401."""
         response = self.post_json(self.add_url, {"skill_id": self.python.pk})
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
 
     def test_remove_skill(self):
         """Навык убирается из проекта, но остаётся в базе."""
@@ -414,7 +428,7 @@ class ProjectSkillsAddRemoveTests(BaseProjectTestCase):
         response = self.post_json(
             reverse("projects:remove_skill", args=[self.project.pk, self.python.pk])
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertNotIn(self.python, self.project.skills.all())
         self.assertTrue(Skill.objects.filter(pk=self.python.pk).exists())
 
@@ -424,7 +438,7 @@ class ProjectSkillsAddRemoveTests(BaseProjectTestCase):
         response = self.post_json(
             reverse("projects:remove_skill", args=[self.project.pk, self.python.pk])
         )
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
     def test_only_owner_can_remove_skill(self):
         """Удалять навыки может только автор проекта."""
@@ -433,7 +447,7 @@ class ProjectSkillsAddRemoveTests(BaseProjectTestCase):
         response = self.post_json(
             reverse("projects:remove_skill", args=[self.project.pk, self.python.pk])
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
         self.assertIn(self.python, self.project.skills.all())
 
     def test_skills_block_visible_on_detail_page(self):

@@ -9,8 +9,13 @@ import re
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 
+PHONE_DIGITS_COUNT = 10
+
+#: Длина номера телефона с кодом страны (``8XXXXXXXXXX`` / ``+7XXXXXXXXXX``).
+PHONE_LENGTH = PHONE_DIGITS_COUNT + 1
+
 #: Допустимые форматы телефона: ``8XXXXXXXXXX`` или ``+7XXXXXXXXXX``.
-PHONE_RE = re.compile(r"^(\+7|8)\d{10}$")
+PHONE_RE = re.compile(r"^(\+7|8)\d{PHONE_DIGITS_COUNT}$")
 
 #: Хосты, которые считаются ссылкой на GitHub.
 GITHUB_HOSTS = {"github.com", "www.github.com"}
@@ -29,7 +34,7 @@ def normalize_phone(value: str) -> str:
 
     cleaned = re.sub(r"[\s\-()]", "", str(value)).strip()
 
-    if cleaned.startswith("8") and len(cleaned) == 11:
+    if cleaned.startswith("8") and len(cleaned) == PHONE_LENGTH:
         cleaned = "+7" + cleaned[1:]
 
     return cleaned
