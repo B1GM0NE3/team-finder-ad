@@ -15,7 +15,7 @@ PHONE_DIGITS_COUNT = 10
 PHONE_LENGTH = PHONE_DIGITS_COUNT + 1
 
 #: Допустимые форматы телефона: ``8XXXXXXXXXX`` или ``+7XXXXXXXXXX``.
-PHONE_RE = re.compile(r"^(\+7|8)\d{PHONE_DIGITS_COUNT}$")
+PHONE_RE = re.compile(r"^(\+7|8)\d{%d}$" % PHONE_DIGITS_COUNT)
 
 #: Хосты, которые считаются ссылкой на GitHub.
 GITHUB_HOSTS = {"github.com", "www.github.com"}
